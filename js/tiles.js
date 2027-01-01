@@ -134,7 +134,6 @@ function planOf(d) {
   }
   return out;
 }
-const sameTile = (a, b) => !!a && a[0] === b[0] && (TILES[a[0]]?.sym === 4 || a[1] === b[1]);
 
 const TS = 224, tileCache = new Map();
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

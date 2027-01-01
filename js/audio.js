@@ -7,7 +7,7 @@ const Snd = (() => {
   const puff = (t, v, type, f, q = 1, dt = 0) => { const T = ac.currentTime + dt, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, T); g.gain.exponentialRampToValueAtTime(.0001, T + t); s.connect(b).connect(g).connect(out); s.start(T, Math.random()); s.stop(T + t + .02); };
   const F = {
     place() { const k = .94 + Math.random() * .14; tone(2150 * k, .09, .10); tone(3420 * k, .05, .05); puff(.06, .22, 'lowpass', 700); tone(170, .08, .2, 'sine', 0, 110); },
-    lift() { puff(.07, .12, 'bandpass', 1800, 2); }, turn() { tone(1250, .05, .07, 'triangle'); },
+    lift() { puff(.07, .12, 'bandpass', 1800, 2); },
     mallet() { tone(150, .13, .42, 'sine', 0, 72); puff(.05, .16, 'lowpass', 520); tone(1700, .05, .04); },
     flush() { tone(1318, .16, .07, 'triangle'); tone(1760, .2, .06, 'triangle', .06); },
     crack() { puff(.05, .34, 'highpass', 2600); tone(900 + Math.random() * 500, .05, .08, 'square', 0, 300); tone(210, .06, .2, 'sine', 0, 120); },
