@@ -22,25 +22,26 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 let dl = null; (async () => { try { dl = await window.claude?.use('downloads'); } catch {} if (!window.claude) dl = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); } }; $('save').hidden = !dl; })();
 
 const stars = () => Object.values(S.works).reduce((a, w) => a + w.s, 0), has = id => S.own.includes(id);
-const isOpen = w => { if (S.works[w.id] || w.id === 'table') return true; if (!S.works.table) return false; if (w.id === 'family') return Object.keys(S.works).length >= 10; const tr = x => ['유럽 여행', '세계 여행'].indexOf(x.city), same = WORKS.filter(x => x.id !== 'table' && x.id !== 'family' && tr(x) === tr(w) && !S.works[x.id]); return same.indexOf(w) < 2; };
 
 /* ---------- 공방(첫 화면) ---------- */
-function drawHero() { const c = $('hero'), r = c.getBoundingClientRect(); if (!r.width) return; const k = dpr(); c.width = r.width * k; c.height = r.height * k; const x = c.getContext('2d'); x.scale(k, k); const W = r.width, H = r.height, h = hero(x, W, H), narrow = W < 760, s = narrow ? Math.min(.9, W / 430) : Math.min(1.25, H / 430), cx = narrow ? W * .54 : Math.max(W * .70, 480 + 150 * s);
-  const by = h.Y(474); people(x, cx, by + 6, s, false);
+function drawHero() { const c = $('hero'), r = c.getBoundingClientRect(); if (!r.width) return; const k = dpr(); c.width = r.width * k; c.height = r.height * k; const x = c.getContext('2d'); x.scale(k, k); const W = r.width, H = r.height, h = hero(x, W, H), narrow = W < 760, by = h.Y(474), s = narrow ? Math.min(.9, W / 430, (by - 104) / 267) : Math.min(1.25, H / 430, (by - 12) / 267), cx = narrow ? W * .54 : Math.max(W * .70, 480 + 150 * s);
+  people(x, cx, by + 6, s, false);
   const d = WORKS[0].d, p = flatPanel(d, null, '#f4f4ef', 48), q = narrow ? [[cx - 84, by + 12], [cx + 56, by + 12], [cx + 84, by + 66], [cx - 112, by + 66]] : [[cx - 150, by + 14], [cx + 110, by + 14], [cx + 160, by + 92], [cx - 200, by + 92]]; path(x, `M${q[0]}L${q[1]}L${q[2]}v9H${q[3][0]}v-9Z`, '#8c6036'); warp(x, p, q, 10);
   for (const [n, a, b, w, r2] of [['trowel', q[3][0] - 46, by + 48, 74, -.5], ['sponge', q[2][0] + 52, by + 40, 62, .2]]) { x.save(); x.translate(a, b); x.rotate(r2); TOOLS[n](x, narrow ? w * .7 : w, 0); x.restore(); } }
-function thumb(w, px) { const d = w.d, c = mk(d.cols * px, d.rows * px), x = c.getContext('2d'), rec = S.works[w.id]; if (rec) return flatPanel(d, null, rec.g, px);
-  if (isOpen(w)) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .3; x.drawImage(flatPanel(d, null, '#dfe7f4', px), 0, 0); return c; }
-  for (let j = 0; j < d.rows; j++) for (let i = 0; i < d.cols; i++) { x.fillStyle = ['#cf7f5c', '#c97753', '#d58a68', '#cb7a58'][(i * 3 + j * 5) % 4]; x.fillRect(i * px + 1.5, j * px + 1.5, px - 3, px - 3); x.fillStyle = '#ffffff22'; x.fillRect(i * px + 1.5, j * px + 1.5, px - 3, 2); } return c; }
+const goTo = s => { const y = s.getBoundingClientRect().top + scrollY - $('cities').offsetHeight - 14; scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' }); };
+function spy() { const t = [...$('cities').children], h = $('cities').offsetHeight + 40; let n = 0; [...$('wall').children].forEach((s, i) => { if (s.getBoundingClientRect().top < h) n = i; }); if (innerHeight + scrollY > document.documentElement.scrollHeight - 4 && scrollY > 0) n = t.length - 1; if (t[n]?.classList.contains('on')) return; t.forEach((e, i) => { e.classList.toggle('on', i === n); e.setAttribute('aria-current', i === n); }); const e = t[n]; if (e) $('cities').scrollTo({ left: e.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); }
+let spying = 0, homeY = 0; addEventListener('scroll', () => { if (!spying && !$('home').hidden) spying = requestAnimationFrame(() => { spying = 0; spy(); }); }, { passive: true });
 function home() {
   $('home').hidden = false; $('work').hidden = $('done').hidden = true; const n = stars(); let r = 0; RANKS.forEach((k, i) => { if (n >= k[0]) r = i; }); const nx = RANKS[r + 1];
   $('rank').textContent = RANKS[r][1]; $('rankbar').style.width = (nx ? (n - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100 : 100) + '%'; $('ranknote').textContent = nx ? `솜씨 도장 ${nx[0] - n}개를 더 모으면 ${nx[1]}` : '솜씨 도장을 모두 모았어요'; $('money').textContent = S.money; $('mute').textContent = S.mute ? '소리 켜기' : '소리 끄기';
-  const first = WORKS.find(w => isOpen(w) && !S.works[w.id]); $('start').textContent = !S.works.table ? '첫 작품 시작하기' : first ? `다음 의뢰: ${first.name}` : '나만의 타일 만들기'; $('start').onclick = () => first ? begin(first) : openStudio();
-  const wall = $('wall'); wall.replaceChildren(); const px = Math.round(40 * dpr());
-  const card = (cv, name, sub, on, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'job ' + cls; const t = document.createElement('div'); t.innerHTML = `<b>${esc(name)}</b><span>${sub}</span>`; b.append(cv, t); if (on) b.onclick = on; else b.disabled = true; return b; };
-  const group = (name, els) => { const s = document.createElement('section'); s.className = 'city'; const h = document.createElement('h2'); h.textContent = name; const g = document.createElement('div'); g.className = 'row'; g.append(...els); s.append(h, g); wall.append(s); };
-  for (const city of CITIES) group(city, WORKS.filter(w => w.city === city).map(w => { const rec = S.works[w.id], o = isOpen(w); return card(thumb(w, px), w.name, rec ? `<i>${[0, 1, 2].map(i => `<u class="${i < rec.s ? 'on' : ''}"></u>`).join('')}</i>다시 작업하기` : o ? `의뢰 도착, 작업비 ${w.pay}` : w.id === 'family' ? '작품 열 개를 완성하면 열려요' : '앞 작품을 완성하면 열려요', o && (() => begin(w)), rec ? 'did' : o ? 'open' : 'shut'); }));
-  if (S.free.length) group('내가 디자인한 타일', S.free.map((f, i) => card(flatPanel(f.d, f.cells.map(c => { const [k, q] = c.split(':'); return [k, +q]; }), f.g, px), `나의 타일 ${i + 1}`, '같은 디자인으로 다시 만들기', () => beginFree(f.d), 'did')));
+  const wall = $('wall'), tabs = $('cities'); wall.replaceChildren(); tabs.replaceChildren(); const px = Math.round(40 * dpr());
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
+  const group = (name, note, cls, els) => { const s = el('section', 'city', `<h2>${esc(name)}</h2>`), g = el('div', cls), t = el('button', '', `${esc(name)} <small>${note}</small>`); t.type = 'button'; t.onclick = () => goTo(s); g.append(...els); s.append(g); wall.append(s); tabs.append(t); return s; };
+  for (const city of CITIES) { const list = WORKS.filter(w => w.city === city); group(city, `${list.filter(w => S.works[w.id]).length}/${list.length}`, 'slips', list.map(w => { const rec = S.works[w.id], size = w.d.mosaic ? `조각 ${mosaicOf(w.d).cells.length}개` : `타일 ${w.d.cols * w.d.rows}장`, b = el('button', 'slip' + (rec ? ' did' : ''), `<b>${esc(w.name)}</b><p>${esc(w.ask || w.fact)}</p><span>${size}, 작업비 ${rec ? Math.round(w.pay * .4) : w.pay}</span>${rec ? `<em>완성<i>${[0, 1, 2].map(i => `<u class="${i < rec.s ? 'on' : ''}"></u>`).join('')}</i></em>` : w.id === 'table' ? '<em>처음이라면 추천</em>' : ''}`); b.type = 'button'; b.onclick = () => begin(w); return b; })); }
+  const hang = (cv, name, on) => { const b = el('button', 'job'); b.type = 'button'; b.append(cv, el('div', '', `<b>${esc(name)}</b><span>다시 작업하기</span>`)); b.onclick = on; return b; };
+  const hung = [...WORKS.filter(w => S.works[w.id]).map(w => hang(flatPanel(w.d, null, S.works[w.id].g, px), w.name, () => begin(w))), ...S.free.map((f, i) => hang(flatPanel(f.d, f.cells.map(c => { const [k, q] = c.split(':'); return [k, +q]; }), f.g, px), `나의 타일 ${i + 1}`, () => beginFree(f.d)))];
+  if (hung.length) group('완성한 작품', hung.length, 'row', hung).id = 'hung';
+  $('start').onclick = () => { Snd.play('tap'); goTo(wall.firstChild); }; spy();
   drawHero();
 }
 
@@ -68,7 +69,7 @@ function oldTile(k, crack) { const key = 'old' + k + crack; if (tileCache.has(ke
   const n = crack ? 7 : 2; for (let i = 0; i < n; i++) { let a = crack ? TS / 2 : R(i + 60) * TS, b = crack ? TS / 2 : 0, t = crack ? i / n * TAU + R(i) : 1.2 + R(i); let d = `M${a},${b}`; for (let j = 0; j < 7; j++) { t += (R(i * 9 + j + 80) - .5) * 1.3; a += Math.cos(t) * 24; b += Math.sin(t) * 24; d += `L${a},${b}`; } path(x, d, null, '#3b2f24', crack ? 4 : 2.2); path(x, d, null, '#ffffff33', 1); } tileCache.set(key, c); return c; }
 function begin(w) {
   Snd.play('tap'); try { board ??= new Board($('gl')); } catch { $('home').hidden = false; $('start').textContent = '이 브라우저에서는 작업판을 그릴 수 없어요'; return; }
-  for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('home').hidden = $('done').hidden = true; $('work').hidden = false; $('wname').textContent = w.name;
+  for (const d of document.querySelectorAll('dialog[open]')) d.close(); if (!$('home').hidden) homeY = scrollY; $('home').hidden = $('done').hidden = true; $('work').hidden = false; $('wname').textContent = w.name;
   const d = w.d, n = d.mosaic ? mosaicOf(d).cells.length : d.cols * d.rows; W = { w, d, n, plan: planOf(d), mo: d.mosaic ? mosaicOf(d) : null, br: Object.keys(SHC).map(c => ({ c, hp: 2 })), steps: [...(w.old ? ['chip'] : []), ...(d.mosaic ? ['break', 'bond', 'mos'] : ['bond', 'lay']), 'level', 'grout', 'wipe', 'tape'], i: 0, parts: [], score: { bond: 1, lay: 1, fill: 1, clean: 1 }, g: '#eeeeea', target: new Float32Array(n), ping: new Float32Array(n), hints: [], help: has('lunch') ? 6 : 3, dirt: 0, rinse: 0 };
   board.start(d, w.base); if (w.old) { board.grout = hex('#6d6253'); for (let i = 0; i < n; i++) board.setOld(i, has('chisel') ? 1 : 2, oldTile(i % 6, 0)); board.fl.fill(.9); for (let i = 0; i < board.hz.length; i++) board.hz[i] = .16; board.dirty.grid = 1; }
   layout(); W.before = board.snap(900); step(0); kick(800); scrollTo(0, 0);
@@ -109,7 +110,7 @@ function rinse() { if (W.dirt < .02) return; W.dirt = 0; W.rinse++; W.told = 0; 
 /* 타일 놓기 */
 const need = k => W.w.free ? Infinity : W.plan.filter(t => t[0] === k).length - board.cells.filter(t => t && t[0] === k).length;
 function layUI() {
-  const ctl = $('ctl'), d = W.d; ctl.replaceChildren(); const on = S.guide ?? (W.w.id === 'table' || !!d.mural); W.ghost = W.w.free ? false : on; board.ghost = W.ghost ? 1 : 0;
+  const ctl = $('ctl'), d = W.d; ctl.replaceChildren(); const on = S.guide ?? (!S.jobs || W.w.id === 'table' || !!d.mural); W.ghost = W.w.free ? false : on; board.ghost = W.ghost ? 1 : 0;
   const pc = flatPanel(d, null, '#dfe5ee', 36), plan = tb('plan' + (W.ghost ? ' on' : ''), '밑그림', pc, () => { W.ghost = !W.ghost; S.guide = W.ghost; board.ghost = W.ghost ? 1 : 0; plan.classList.toggle('on', W.ghost); plan.setAttribute('aria-pressed', W.ghost); Snd.play('tap'); kick(); }); plan.setAttribute('aria-pressed', W.ghost); ctl.append(plan);
   const strip = document.createElement('div'); strip.className = 'strip' + (d.mural && W.n > 20 ? ' many' : ''); W.strip = strip;
   if (d.mural) { const left = [...Array(W.n).keys()]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; } W.left = left; W.held = ['m' + left[0], 0]; }
@@ -236,7 +237,7 @@ function finish() {
 let cutStop = () => {}, shotName = ''; const cut = v => { $('after').style.clipPath = `inset(0 0 0 ${v}%)`; $('split').style.left = v + '%'; $('ba').value = v; };
 $('ba').addEventListener('input', e => { cutStop(); cut(+e.target.value); });
 $('save').onclick = () => $('after').toBlob(async b => { try { await dl.save({ filename: `${shotName}.png`, data: b }); } catch {} }, 'image/png');
-$('again').onclick = () => { home(); const c = $('wall'); c.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); };
+$('again').onclick = () => { home(); goTo($('hung')); };
 
 /* ---------- 가게, 스튜디오 ---------- */
 function openShop() { $('shopmoney').textContent = S.money; $('goods').replaceChildren(...SHOP.map(g => { const li = document.createElement('li'), c = mk(128, 128), x = c.getContext('2d'), own = has(g.id); x.fillStyle = '#d9e6f8'; x.beginPath(); x.roundRect(0, 0, 128, 128, 8); x.fill(); x.translate({ trowel: 46, float: 46, mallet: 44, chisel: 30 }[g.tool] || 64, { mallet: 44, chisel: 32 }[g.tool] || 64); TOOLS[g.tool](x, { trowel: 98, float: 98, mallet: 72, chisel: 78 }[g.tool] || 104, 0); const t = document.createElement('div'); t.innerHTML = `<b>${g.name}</b><span>${g.note}</span>`; li.append(c, t); if (own) { const e = document.createElement('em'); e.textContent = '갖고 있어요'; li.append(e); } else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = g.cost; b.setAttribute('aria-label', `${g.name} ${g.cost}에 사기`); b.disabled = S.money < g.cost; b.onclick = () => { if (S.money < g.cost || has(g.id)) return; S.money -= g.cost; S.own.push(g.id); save(); Snd.play('coin'); openShop(); $('money').textContent = S.money; }; li.append(b); } return li; })); if (!$('shop').open) $('shop').showModal(); }
@@ -249,7 +250,7 @@ function openStudio() {
 }
 $('openshop').onclick = $('shop2').onclick = () => { Snd.play('tap'); openShop(); }; $('openstudio').onclick = () => { Snd.play('tap'); openStudio(); }; $('make').onclick = () => beginFree({ ...D });
 document.querySelectorAll('dialog').forEach(d => { d.querySelectorAll('.close').forEach(b => b.onclick = () => d.close()); d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }); });
-$('back').onclick = () => W && (W.i || W.p > .02) ? $('ask').showModal() : quit(); const quit = () => { W = null; cancelAnimationFrame(raf); raf = 0; bits = []; dropMurals(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); home(); }; $('leave').onclick = quit; $('next').onclick = next;
+$('back').onclick = () => W && (W.i || W.p > .02) ? $('ask').showModal() : quit(); const quit = () => { W = null; cancelAnimationFrame(raf); raf = 0; bits = []; dropMurals(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); home(); scrollTo(0, homeY); }; $('leave').onclick = quit; $('next').onclick = next;
 $('mute').onclick = () => { S.mute = !S.mute; Snd.on = !S.mute; save(); $('mute').textContent = S.mute ? '소리 켜기' : '소리 끄기'; }; Snd.on = !S.mute;
 let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (W) layout(); else if (!$('home').hidden) drawHero(); }); }); new ResizeObserver(() => { if (!W) return; const r = $('stage').getBoundingClientRect(); if (Math.abs(r.width - G.w) > 1 || Math.abs(r.height - G.h) > 1) layout(); }).observe($('stage'));
 home(); document.fonts?.load?.('700 20px Hahmlet', '영쓰 28').then(() => { dropMurals(); if (!$('home').hidden) home(); }).catch(() => {});
